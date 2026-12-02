@@ -639,6 +639,25 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .inst i{width:44px;height:44px;border-radius:11px;background:#0B1A33;display:grid;place-items:center;flex:none}
 .inst ol{margin:8px 0 0;padding-left:18px;color:var(--mu);font-size:.9rem;line-height:1.6}
 .shpick .pl{border:1px solid var(--bd);margin-top:8px}
+.zv{position:fixed;inset:0;z-index:85;background:#0A0F17;display:flex;flex-direction:column;animation:fade .15s}
+.zvbar{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) 12px 10px;background:#111827;border-bottom:1px solid #1F2A3B;color:#fff}
+.zvbar button{min-width:48px;height:48px;border-radius:14px;background:#1C2638;color:#fff;font-size:1.5rem;font-weight:700;display:grid;place-items:center;padding:0 12px}
+.zvbar .zvl{font-size:1rem;min-width:74px}
+.zvbar .zvx svg{width:22px;height:22px}
+.zvbar .sp{flex:1}
+.zvsc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;cursor:grab}
+.zvsc.drag{cursor:grabbing;user-select:none}
+.zvin{display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px 12px 40px;box-sizing:border-box;margin:0 auto}
+.zpw{position:relative;flex:none;background:#fff;box-shadow:0 10px 30px -12px rgba(0,0,0,.7)}
+.zpw>.a4{position:absolute;left:0;top:0;transform-origin:0 0}
+.zvh{margin:0;padding:10px 16px calc(12px + var(--sab));text-align:center;font-size:.9rem;color:#9AA6B8;background:#111827;border-top:1px solid #1F2A3B}
+html.zvon,html.zvon body{overflow:hidden}
+.zvtip{display:flex;align-items:center;gap:8px;margin:0;font-size:.9rem;font-weight:600;color:var(--mu)}
+.zvtip svg{width:18px;height:18px}
+.stage .pgw{cursor:zoom-in}
+.zvbtn svg{width:18px;height:18px}
+.perseg{max-width:420px;margin:-4px 0 6px}
+.perh{margin:0 0 14px}
 .lbx{position:fixed;inset:0;z-index:80;background:rgba(2,5,10,.86);display:grid;place-items:center;padding:calc(24px + var(--sat)) 24px calc(24px + var(--sab));animation:fade .15s;cursor:zoom-out}
 .lbx img{max-width:100%;max-height:100%;border-radius:10px;background:#fff}
 .lbx .xb{position:absolute;top:16px;right:16px;background:#1C2638;color:#fff}
@@ -1109,6 +1128,7 @@ body:has(.mw) .toast{bottom:auto;top:22px}
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></symbol>
  <symbol id="i-xls" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
@@ -1506,7 +1526,7 @@ function initNative(){
   if(!NATIVE())return;document.documentElement.classList.add("native");
   const A=PL("App");
   if(A&&!initNative.done){initNative.done=true;
-    A.addListener("backButton",()=>{if($(".lbx")){ACT.lbxClose();return}if($("#modalRoot .mw")){closeModal();return}if(UI.asst){ACT.asstClose();return}
+    A.addListener("backButton",()=>{if($("#zv")){zvClose();return}if($(".lbx")){ACT.lbxClose();return}if($("#modalRoot .mw")){closeModal();return}if(UI.asst){ACT.asstClose();return}
       if(S.session&&S.settings.onboarded&&UI.view!=="hoje"){go("hoje");return}try{A.exitApp()}catch(e){}});
     A.addListener("resume",()=>{TODAY=toISO(new Date());notifSync()});
     const L=PL("LocalNotifications");if(L)L.addListener("localNotificationActionPerformed",ev=>{const g=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.go;if(g&&S.session&&S.settings.onboarded){if(UI.asst){UI.asst=false;renderAsst()}go(g)}});
@@ -1821,8 +1841,10 @@ function calHTML(){
   <div class="cqs">${qs}</div>
   ${UI.diaDate!==TODAY?`<button type="button" class="btn sec" style="width:100%;margin-top:12px" data-act="calDia" data-date="${TODAY}">Voltar para hoje</button>`:""}</div>`}
 /* "O que há de novo": aparece uma vez por conta depois de cada atualização */
-const NEWS_VER="2026-11-11b",NEWS_DATA="11/11/2026";
-const NEWS=[["2026-11-11b","i-box","Pacotes do dia","Na tela Hoje, embaixo de quem trabalhou, coloque quantos pacotes e quanto rendeu. Salva junto quando apertar “Salvar o dia”."],
+const NEWS_VER="2026-12-02",NEWS_DATA="02/12/2026";
+const NEWS=[["2026-12-02","i-cal","Relatórios por quinzena","Cartão, Fechamento e Pacotes agora são da quinzena, com as setas andando de quinzena em quinzena. Quer o mês? Toque em “Mês inteiro”: vem separado em 1ª quinzena, 2ª quinzena e total."],
+ ["2026-12-02","i-zoom","Zoom no relatório","Toque na folha para ver em tela cheia. Abra os dedos para aproximar, arraste para ler e toque duas vezes para ampliar."],
+ ["2026-11-11b","i-box","Pacotes do dia","Na tela Hoje, embaixo de quem trabalhou, coloque quantos pacotes e quanto rendeu. Salva junto quando apertar “Salvar o dia”."],
  ["2026-11-11b","i-doc","Relatório “Pacotes do mês”","Em Relatórios: pacotes, quanto rendeu e quanto sobrou, dia a dia, com as quinzenas, o melhor dia e os meses do ano."],
  ["2026-11-11b","i-people","Diária de R$ 0","Dá pra cadastrar quem ajuda sem receber diária (coloque 0). A pessoa aparece nos dias, mas não entra no pagamento."],
  ["2026-11-11","i-cal","Calendário do mês","Toque na data, no topo da tela Hoje, para abrir o mês inteiro. Escolha qualquer dia, até de antes de instalar o app, e lance quem trabalhou."],
@@ -1975,15 +1997,22 @@ function perfil(p){
 const DOCS=[
  ["quinzena","Relatório da quinzena","i-doc","Quanto pagar a cada pessoa e o total. É o que vai para quem paga a equipe."],
  ["recibos","Recibos","i-people","Um recibo por pessoa, com dias, vales e assinatura."],
- ["cartao","Cartão do mês","i-card","Gastos com refeição por dia e por pessoa."],
- ["mensal","Fechamento do mês","i-cal","As duas quinzenas juntas: diárias, cartão e custo total."],
- ["pacotes","Pacotes do mês","i-box","Pacotes, quanto rendeu e quanto sobrou, dia a dia."],
+ ["cartao","Cartão da quinzena","i-card","Gastos com refeição por dia e por pessoa. Dá pra ver o mês inteiro também."],
+ ["mensal","Fechamento da quinzena","i-cal","Custo da quinzena: diárias, vales, cartão e quanto cada um recebeu."],
+ ["pacotes","Pacotes da quinzena","i-box","Pacotes, quanto rendeu e quanto sobrou, dia a dia."],
  ["historico","Histórico de uma pessoa","i-hist","Todas as quinzenas do ano de uma pessoa."],
  ["vales","Extrato de vales","i-minus","Adiantamentos e o que passou de uma quinzena para outra."],
  ["excel","Planilha Excel","i-xls","Todos os lançamentos, para o contador."]];
+/* cartão, fechamento e pacotes: por quinzena (padrão) ou o mês inteiro dividido em quinzenas */
+const DT={cartao:["Cartão da quinzena","Cartão do mês"],mensal:["Fechamento da quinzena","Fechamento do mês"],pacotes:["Pacotes da quinzena","Pacotes do mês"]};
+const docTitle=t=>DT[t]?DT[t][UI.docPer==="m"?1:0]:(DOCS.find(d=>d[0]===t)||[])[1];
+function rangeOf(sp){if(sp.per==="m"){const[a,b]=monthRange(sp.y,sp.m);return {m:true,a,b,y:sp.y,mo:sp.m,bold:`${cap(MES[sp.m])} de ${sp.y}`,short:`${MES[sp.m]} de ${sp.y}`,tag:`${sp.y}-${pad(sp.m+1)}`,em:`em ${MES[sp.m]} de ${sp.y}`,w:"mês",hs:[qMake(sp.y,sp.m,1),qMake(sp.y,sp.m,2)]}}
+  const q=sp.q;return {m:false,a:q.start,b:q.end,y:q.y,mo:q.m,q,bold:q.full,short:q.short,tag:`${q.start}-a-${q.end}`,em:`na quinzena de ${q.label}`,w:"quinzena",hs:[q]}}
+const inR=(d,a,b)=>d>=a&&d<=b;
+const hName=q=>`${q.h===1?"1ª":"2ª"} quinzena · ${q.label}`;
 function curSpec(){const t=UI.doc,q=qFromKey(UI.q),[y,m]=UI.docMes.split("-").map(Number);
   if(t==="recibos"){const L=qTotals(q).L.map(o=>o.p).sort((a,b)=>a.nome.localeCompare(b.nome));if(!UI.docPid||!L.some(p=>p.id===UI.docPid))UI.docPid=(L[0]||{}).id||null;return UI.docAll?{t:"recibos",q}:{t:"recibo",q,pid:UI.docPid}}
-  if(t==="cartao"||t==="mensal"||t==="pacotes")return {t,y,m:m-1};
+  if(DT[t])return UI.docPer==="m"?{t,y,m:m-1,per:"m"}:{t,q,per:"q"};
   if(t==="historico"){if(!UI.docPid||!P(UI.docPid))UI.docPid=(S.people[0]||{}).id||null;return {t,pid:UI.docPid,y:UI.histYear||fromISO(TODAY).getFullYear()}}
   return {t,q};
 }
@@ -1995,9 +2024,9 @@ function build(sp){
   if(sp.t==="quinzena"){const T=qTotals(sp.q);if(!T.L.length)return {title:"Relatório da quinzena",pages:[],empty:`Nada lançado na quinzena de ${sp.q.label}.`};return {title:"Relatório da quinzena",pages:[docQuinzena(sp.q)],name:`Relatorio-quinzena-${sp.q.start}-a-${sp.q.end}.pdf`,tipo:"Relatório para pagamento",periodo:sp.q.short,total:T.aPagar,wa:waQuinzena(sp.q),tel:S2.filhoTel,to:S2.filhoNome}}
   if(sp.t==="recibo"){const p=P(sp.pid);if(!p)return {title:"Recibo",pages:[]};const c=calc(p.id,sp.q);if(!c.n&&!c.valesSum&&!c.carry)return {title:"Recibo de "+first(p.nome),pages:[],empty:`${esc(first(p.nome))} não tem lançamentos na quinzena de ${sp.q.label}.`};return {title:"Recibo de "+first(p.nome),pages:docRecibo(p.id,sp.q,ax),comps:specComps(sp).length,name:`Recibo-${slug(p.nome)}-${sp.q.start}.pdf`,tipo:"Recibo de pagamento de diárias",periodo:sp.q.short,total:c.liquido,wa:waRecibo(p.id,sp.q),tel:p.tel,to:p.nome}}
   if(sp.t==="recibos"){const L=qTotals(sp.q).L.slice().sort((a,b)=>a.p.nome.localeCompare(b.p.nome));if(!L.length)return {title:"Recibos",pages:[],empty:`Ninguém trabalhou na quinzena de ${sp.q.label} ainda.`};return {title:`${L.length} recibos`,pages:L.flatMap(o=>docRecibo(o.p.id,sp.q,ax)),comps:specComps(sp).length,name:`Recibos-${sp.q.start}-a-${sp.q.end}.pdf`,tipo:"Recibos individuais",periodo:sp.q.short,total:qTotals(sp.q).aPagar,wa:waQuinzena(sp.q),tel:S2.filhoTel,to:S2.filhoNome}}
-  if(sp.t==="cartao"){const mc=monthCartao(sp.y,sp.m);if(!mc.length)return {title:"Cartão do mês",pages:[],empty:`Nenhum gasto no cartão em ${MES[sp.m]} de ${sp.y}.`};return {title:"Cartão do mês",pages:[docCartao(sp.y,sp.m)],name:`Cartao-${sp.y}-${pad(sp.m+1)}.pdf`,tipo:"Cartão do mês",periodo:`${MES[sp.m]} de ${sp.y}`,total:mc.reduce((s,c)=>s+c.valor,0),wa:waCartao(sp.y,sp.m),tel:S2.filhoTel,to:S2.filhoNome}}
-  if(sp.t==="mensal"){const T1=qTotals(qMake(sp.y,sp.m,1)),T2=qTotals(qMake(sp.y,sp.m,2));if(!T1.L.length&&!T2.L.length)return {title:"Fechamento do mês",pages:[],empty:`Nada lançado em ${MES[sp.m]} de ${sp.y}.`};return {title:"Fechamento do mês",pages:[docMensal(sp.y,sp.m)],name:`Fechamento-${sp.y}-${pad(sp.m+1)}.pdf`,tipo:"Fechamento mensal",periodo:`${MES[sp.m]} de ${sp.y}`,total:T1.bruto+T2.bruto+T1.cartao+T2.cartao,wa:waMensal(sp.y,sp.m),tel:S2.filhoTel,to:S2.filhoNome}}
-  if(sp.t==="pacotes"){const M=pkMonth(sp.y,sp.m);if(!M.pk.length)return {title:"Pacotes do mês",pages:[],empty:`Nenhum pacote lançado em ${MES[sp.m]} de ${sp.y}. Lance na tela Hoje, em "Pacotes do dia", e aperte Salvar o dia.`};return {title:"Pacotes do mês",pages:docPacotes(sp.y,sp.m),name:`Pacotes-${sp.y}-${pad(sp.m+1)}.pdf`,tipo:"Pacotes e rendimento",periodo:`${MES[sp.m]} de ${sp.y}`,total:M.t.r,wa:waPacotes(sp.y,sp.m),tel:S2.filhoTel,to:S2.filhoNome}}
+  if(sp.t==="cartao"){const R=rangeOf(sp),mc=S.cartao.filter(c=>inR(c.date,R.a,R.b)),tt=docTitle("cartao");if(!mc.length)return {title:tt,pages:[],empty:`Nenhum gasto no cartão ${R.em}.`};return {title:tt,pages:docCartao(R),name:`Cartao-${R.tag}.pdf`,tipo:tt,periodo:R.short,total:mc.reduce((s,c)=>s+c.valor,0),wa:waCartao(R),tel:S2.filhoTel,to:S2.filhoNome}}
+  if(sp.t==="mensal"){const R=rangeOf(sp),Ts=R.hs.map(qTotals),tt=docTitle("mensal");if(!Ts.some(T=>T.L.length))return {title:tt,pages:[],empty:`Nada lançado ${R.em}.`};return {title:tt,pages:docMensal(R),name:`Fechamento-${R.tag}.pdf`,tipo:R.m?"Fechamento do mês (por quinzena)":"Fechamento da quinzena",periodo:R.short,total:Ts.reduce((s,T)=>s+T.bruto+T.cartao,0),wa:waMensal(R),tel:S2.filhoTel,to:S2.filhoNome}}
+  if(sp.t==="pacotes"){const R=rangeOf(sp),M=pkRange(R.a,R.b),tt=docTitle("pacotes");if(!M.pk.length)return {title:tt,pages:[],empty:`Nenhum pacote lançado ${R.em}. Lance na tela Hoje, em "Pacotes do dia", e aperte Salvar o dia.`};return {title:tt,pages:docPacotes(R),name:`Pacotes-${R.tag}.pdf`,tipo:"Pacotes e rendimento",periodo:R.short,total:M.t.r,wa:waPacotes(R),tel:S2.filhoTel,to:S2.filhoNome}}
   if(sp.t==="historico"){const p=P(sp.pid);if(!p)return {title:"Histórico",pages:[],empty:"Nenhuma pessoa cadastrada."};return {title:"Histórico de "+first(p.nome),pages:[docHistorico(p.id,sp.y)],name:`Historico-${slug(p.nome)}-${sp.y}.pdf`,tipo:"Histórico por pessoa",periodo:String(sp.y),total:null,wa:`*${S2.empresa} – Histórico de ${p.nome} (${sp.y})*`,tel:p.tel,to:p.nome}}
   if(sp.t==="vales"){const T=qTotals(sp.q);if(!S.vales.some(v=>inQ(v.date,sp.q))&&!T.L.some(o=>o.c.carry||o.c.liquido<0))return {title:"Extrato de vales",pages:[],empty:`Nenhum vale na quinzena de ${sp.q.label}.`};return {title:"Extrato de vales",pages:[docVales(sp.q)],name:`Vales-${sp.q.start}-a-${sp.q.end}.pdf`,tipo:"Extrato de vales",periodo:sp.q.short,total:T.vales,wa:waVales(sp.q),tel:S2.filhoTel,to:S2.filhoNome}}
   return {title:"",pages:[]};
@@ -2005,16 +2034,17 @@ function build(sp){
 function vRelatorios(){
   if(UI.doc)return vDoc();
   const q=qFromKey(UI.q),T=qTotals(q),[y,m]=UI.docMes.split("-").map(Number);
-  const per={quinzena:q.label,recibos:plural(T.L.length,"pessoa","pessoas"),cartao:`${cap(MES[m-1])} de ${y}`,mensal:`${cap(MES[m-1])} de ${y}`,pacotes:`${cap(MES[m-1])} de ${y}`,historico:"Escolha a pessoa",vales:q.label,excel:q.label};
+  const per={quinzena:q.label,recibos:plural(T.L.length,"pessoa","pessoas"),cartao:q.label,mensal:q.label,pacotes:q.label,historico:"Escolha a pessoa",vales:q.label,excel:q.label};
   return `<div class="vh"><div><p class="eb">Documentos em PDF</p><h1>Relatórios</h1></div><div class="sp"></div>${qNav("relQ")}</div>
    <div class="tiles ${ANIM?"stag":""}">${DOCS.map(([k,t,ic,d],i)=>`<button class="dtile ${i===0?"hl":""}" data-act="openDoc" data-t="${k}"><i>${'<svg><use href="#'+ic+'"/></svg>'}</i><div><b>${t}</b><span>${d}</span><em>${per[k]}</em></div></button>`).join("")}</div>`;
 }
 function vDoc(){
-  const t=UI.doc,q=qFromKey(UI.q),isQ=["quinzena","recibos","vales","excel"].includes(t);
+  const t=UI.doc,q=qFromKey(UI.q),isQ=["quinzena","recibos","vales","excel"].includes(t)||(!!DT[t]&&UI.docPer!=="m"),conf0=["quinzena","recibos","vales"].includes(t);
   const [y,m]=UI.docMes.split("-").map(Number);
-  const nav=isQ?qNav("relQ"):(t==="cartao"||t==="mensal"||t==="pacotes")?`<div class="qnav"><button data-act="docMes" data-d="-1" aria-label="Mês anterior" ${INI&&monthRange(y,m-2)[1]<INI?"disabled":""}>${I("i-l")}</button><span>${cap(MES[m-1])} de ${y}</span><button data-act="docMes" data-d="1" ${UI.docMes>=TODAY.slice(0,7)?"disabled":""} aria-label="Próximo mês">${I("i-r")}</button></div>`:"";
-  const title=(DOCS.find(d=>d[0]===t)||[])[1];
-  const head=`<button class="btn sec sm" data-act="docClose" style="margin-bottom:14px">${I("i-l")}Relatórios</button><div class="vh"><div><p class="eb">${t==="excel"?"Planilha":"Documento A4"}</p><h1>${title}</h1></div><div class="sp"></div>${nav}</div>`;
+  const nav=isQ?qNav("relQ"):DT[t]?`<div class="qnav"><button data-act="docMes" data-d="-1" aria-label="Mês anterior" ${INI&&monthRange(y,m-2)[1]<INI?"disabled":""}>${I("i-l")}</button><span>${cap(MES[m-1])} de ${y}</span><button data-act="docMes" data-d="1" ${UI.docMes>=TODAY.slice(0,7)?"disabled":""} aria-label="Próximo mês">${I("i-r")}</button></div>`:"";
+  const title=docTitle(t);
+  const perSeg=DT[t]?`<div class="seg perseg" role="group" aria-label="Período do relatório"><button type="button" data-act="docPer" data-v="q" aria-pressed="${UI.docPer!=="m"}">Por quinzena</button><button type="button" data-act="docPer" data-v="m" aria-pressed="${UI.docPer==="m"}">Mês inteiro</button></div>${UI.docPer==="m"?`<p class="hlp perh">O mês vem separado: 1ª quinzena, 2ª quinzena e o total.</p>`:""}`:"";
+  const head=`<button class="btn sec sm" data-act="docClose" style="margin-bottom:14px">${I("i-l")}Relatórios</button><div class="vh"><div><p class="eb">${t==="excel"?"Planilha":"Documento A4"}</p><h1>${title}</h1></div><div class="sp"></div>${nav}</div>${perSeg}`;
   if(t==="excel"){const T=qTotals(q);
     return head+`<div class="card box" style="padding:24px"><h3 style="font-size:1.3rem">Planilha da quinzena de ${q.label}</h3><p class="hlp" style="font-size:1rem">Um arquivo Excel com todos os lançamentos, em abas separadas. Abre no Excel, Google Planilhas e LibreOffice.</p>
      <div class="scx" style="margin-top:14px"><table class="htab"><thead><tr><th>Aba</th><th>O que tem</th><th class="r">Linhas</th></tr></thead><tbody>
@@ -2029,7 +2059,7 @@ function vDoc(){
   const has=B.pages.length;
   const T=qTotals(q),conf=!!S.conf[q.key],allPaid=T.L.length&&!T.pend;
   const code=has?hash(B.pages.join("")):"";
-  const viewer=has?`<div class="dbar2"><span class="fn">${I("i-doc")} ${esc(B.name)}</span>${sel}<div class="zoom"><button data-act="zoom" data-d="-1" aria-label="Diminuir">−</button><span id="zoomLbl">Ajustar</span><button data-act="zoom" data-d="1" aria-label="Aumentar">+</button></div></div><div class="stage" id="stage">${B.pages.map(pg=>`<div class="pgw"><div class="a4">${pg}</div></div>`).join("")}</div>`
+  const viewer=has?`<div class="dbar2"><span class="fn">${I("i-doc")} ${esc(B.name)}</span>${sel}<button type="button" class="btn sec sm zvbtn" data-act="zvOpen" data-i="0">${I("i-zoom")}Ampliar</button></div><div class="stage" id="stage"><p class="zvtip">${I("i-zoom")}Toque na folha para ver grande e dar zoom</p>${B.pages.map((pg,i)=>`<div class="pgw" data-act="zvOpen" data-i="${i}" role="button" tabindex="0" aria-label="Ver a página ${i+1} em tela cheia"><div class="a4">${pg}</div></div>`).join("")}</div>`
    :`<div class="dbar2"><span class="fn">${esc(B.title||"")}</span>${sel}</div><div class="empty"><b>Sem documento para mostrar</b>${B.empty||"Nenhum lançamento neste período."}<br><button class="btn pri" data-act="go" data-v="hoje">${I("i-today")}Ir para Hoje</button></div>`;
   return head+`<div class="docv"><div class="card" style="overflow:hidden">${viewer}</div>
    <div class="dside">${has?`<div class="card box"><h3>Enviar</h3><div class="acol">
@@ -2039,16 +2069,46 @@ function vDoc(){
      ${B.comps?`<button class="ckrow sm" data-act="docComp" style="margin-top:6px"><span class="cb ${docAnexo()?"on":""}"><svg><use href="#i-check"/></svg></span>Anexar ${B.comps>1?"os comprovantes":"o comprovante"} ao PDF</button>`:""}
      <p class="hlp" style="margin-top:8px">Vai para: <b>${esc(B.to||"")}</b>${B.tel?" "+maskTel(B.tel):""}</p></div>
     <div class="card box"><h3>Documento</h3><div class="kv"><span>Tipo</span><span style="text-align:right">${esc(B.tipo)}</span></div><div class="kv"><span>Período</span><span>${esc(B.periodo)}</span></div>${B.total!=null?`<div class="kv"><span>Total</span><b class="num" style="color:var(--cy);font-size:1.1rem">${brl(B.total)}</b></div>`:""}<div class="kv"><span>Páginas</span><span>${B.pages.length}</span></div><div class="kv"><span>Verificação</span><span>${code}</span></div></div>`:""}
-    ${isQ&&T.L.length?`<div class="card box"><h3>Conferência</h3><button class="ckrow" data-act="conf"><span class="cb ${conf?"on":""}"><svg><use href="#i-check"/></svg></span>Valores conferidos</button><div class="ckrow"><span class="cb ${allPaid?"on":""}"><svg><use href="#i-check"/></svg></span>${allPaid?"Todos pagos":plural(T.pend,"pagamento pendente","pagamentos pendentes")}</div>${!allPaid?`<button class="btn sec sm wide" style="margin-top:6px" data-act="marcarTodos">Marcar todos como pagos</button>`:""}</div>`:""}
+    ${conf0&&T.L.length?`<div class="card box"><h3>Conferência</h3><button class="ckrow" data-act="conf"><span class="cb ${conf?"on":""}"><svg><use href="#i-check"/></svg></span>Valores conferidos</button><div class="ckrow"><span class="cb ${allPaid?"on":""}"><svg><use href="#i-check"/></svg></span>${allPaid?"Todos pagos":plural(T.pend,"pagamento pendente","pagamentos pendentes")}</div>${!allPaid?`<button class="btn sec sm wide" style="margin-top:6px" data-act="marcarTodos">Marcar todos como pagos</button>`:""}</div>`:""}
    </div></div>`;
 }
 function fitPages(){
   const st=$("#stage");if(!st)return;
   const w=st.clientWidth-32;let s=Math.min(1.15,Math.max(.32,w/794));
-  if(UI.zoom)s=Math.max(.32,Math.min(1.8,s*Math.pow(1.15,UI.zoom)));
   $$("#stage .pgw").forEach(pw=>{const a=pw.firstElementChild;a.style.transform=`scale(${s})`;pw.style.width=794*s+"px";pw.style.height=a.offsetHeight*s+"px"});
-  const z=$("#zoomLbl");if(z)z.textContent=UI.zoom?Math.round(s*100)+"%":"Ajustar";
 }
+/* ---------- tela cheia com zoom: abrir os dedos, arrastar, dois toques, + e − ---------- */
+const ZV={s:1,fit:1,min:.3,max:4};
+function zvOpen(idx){const st=$("#stage");if(!st)return;zvClose();
+  const d=document.createElement("div");d.className="zv";d.id="zv";d.setAttribute("role","dialog");d.setAttribute("aria-label","Relatório em tela cheia");
+  d.innerHTML=`<div class="zvbar"><button type="button" data-act="zvStep" data-d="-1" aria-label="Diminuir">−</button><button type="button" class="zvl" data-act="zvFit" id="zvLbl" aria-label="Voltar ao tamanho da tela">100%</button><button type="button" data-act="zvStep" data-d="1" aria-label="Aumentar">+</button><span class="sp"></span><button type="button" class="zvx" data-act="zvClose" aria-label="Fechar">${I("i-x")}</button></div>
+   <div class="zvsc" id="zvsc"><div class="zvin" id="zvin">${$$("#stage .pgw .a4").map(a=>`<div class="zpw"><div class="a4">${a.innerHTML}</div></div>`).join("")}</div></div>
+   <p class="zvh">Abra os dedos para aproximar · arraste para ler · toque duas vezes para ampliar</p>`;
+  document.body.appendChild(d);document.documentElement.classList.add("zvon");
+  const sc=$("#zvsc");ZV.fit=Math.min(1.2,(sc.clientWidth-24)/794);ZV.min=ZV.fit*.85;zvSet(ZV.fit);
+  const pg=$$("#zvin .zpw")[+idx||0];if(pg)sc.scrollTop=pg.offsetTop-12;
+  zvTouch(sc);ZV.key=e=>{if(e.key==="Escape")zvClose();if(e.key==="+"||e.key==="=")zvStep(1);if(e.key==="-")zvStep(-1)};addEventListener("keydown",ZV.key)}
+function zvClose(){const d=$("#zv");if(d)d.remove();document.documentElement.classList.remove("zvon");if(ZV.key){removeEventListener("keydown",ZV.key);ZV.key=null}}
+function zvSet(s,fx,fy){const sc=$("#zvsc"),inn=$("#zvin");if(!sc||!inn)return;s=Math.max(ZV.min,Math.min(ZV.max,s));
+  const r=sc.getBoundingClientRect(),px=fx==null?sc.clientWidth/2:fx-r.left,py=fy==null?sc.clientHeight/2:fy-r.top;
+  const cx=(sc.scrollLeft+px)/ZV.s,cy=(sc.scrollTop+py)/ZV.s;ZV.s=s;
+  $$("#zvin .zpw").forEach(pw=>{const a=pw.firstElementChild;a.style.transform=`scale(${s})`;pw.style.width=794*s+"px";pw.style.height=a.offsetHeight*s+"px"});
+  inn.style.width=Math.max(sc.clientWidth,794*s+24)+"px";
+  sc.scrollLeft=cx*s-px;sc.scrollTop=cy*s-py;
+  const l=$("#zvLbl");if(l)l.textContent=Math.round(s/ZV.fit*100)+"%"}
+function zvStep(d){zvSet(ZV.s*(d>0?1.35:1/1.35))}
+function zvTouch(sc){let p0=null,last=0,lx=0,ly=0;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  sc.addEventListener("touchstart",e=>{if(e.touches.length===2){p0={d:dist(e.touches),s:ZV.s}}},{passive:true});
+  sc.addEventListener("touchmove",e=>{if(e.touches.length===2&&p0){e.preventDefault();const t=e.touches;zvSet(p0.s*dist(t)/p0.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)}},{passive:false});
+  sc.addEventListener("touchend",e=>{if(e.touches.length<2)p0=null;if(e.changedTouches.length!==1||e.touches.length)return;const t=e.changedTouches[0],now=Date.now();
+    if(now-last<320&&Math.abs(t.clientX-lx)<30&&Math.abs(t.clientY-ly)<30){e.preventDefault();zvSet(ZV.s>ZV.fit*1.3?ZV.fit:ZV.fit*2.4,t.clientX,t.clientY);last=0}else{last=now;lx=t.clientX;ly=t.clientY}});
+  sc.addEventListener("dblclick",e=>{zvSet(ZV.s>ZV.fit*1.3?ZV.fit:ZV.fit*2.4,e.clientX,e.clientY)});
+  sc.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();zvSet(ZV.s*Math.exp(-e.deltaY/300),e.clientX,e.clientY)},{passive:false});
+  /* arrastar com o mouse no computador */
+  let dr=null;sc.addEventListener("mousedown",e=>{if(e.button)return;dr={x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:sc.scrollTop};sc.classList.add("drag")});
+  addEventListener("mousemove",e=>{if(!dr)return;sc.scrollLeft=dr.l-(e.clientX-dr.x);sc.scrollTop=dr.t-(e.clientY-dr.y)});
+  addEventListener("mouseup",()=>{dr=null;sc.classList.remove("drag")})}
 window.addEventListener("resize",()=>{if(UI.view==="relatorios"&&UI.doc)fitPages()});
 
 /* ---------- documentos A4 (estilo C) ---------- */
@@ -2139,76 +2199,103 @@ function docQuinzena(q){
    <div class="d-sigs" style="padding-top:44px"><div><b>Conferido por</b>Nome e data</div><div><b>Pago por</b>${vf&&!filhoGen()?esc(S.settings.filhoNome)+" · data":"Nome e data"}</div></div>
   </div>${dFoot(q.key+T.aPagar+T.pago,1,1)}`;
 }
-function docCartao(y,m){
-  const mc=monthCartao(y,m),tot=mc.reduce((s,c)=>s+c.valor,0);const[a,b]=monthRange(y,m);
-  const exc=S.vales.filter(v=>v.origem==="cartao"&&v.date>=a&&v.date<=b);
-  const by={};mc.forEach(c=>(by[c.date]=by[c.date]||[]).push(c));const dates=Object.keys(by).sort();
-  const pp={};mc.forEach(c=>{const k=c.pid||"_";pp[k]=pp[k]||{n:0,v:0};pp[k].n++;pp[k].v+=c.valor});
-  const ex=exc.reduce((s,v)=>s+v.valor,0);
-  return `${dBand("Cartão do mês",`<b>${cap(MES[m])} de ${y}</b> · emitido em ${dmy(TODAY)}`)}
-  <div class="d-body">
-   <div class="d-kpis"><div class="hl"><span>Total no cartão</span><b>${brl(tot)}</b></div><div><span>Lançamentos</span><b>${mc.length}</b></div><div><span>Dias com gasto</span><b>${dates.length}</b></div><div><span>Virou vale</span><b>${brl(ex)}</b></div></div>
-   <div class="d-sec"><h2>Gastos por dia</h2><span>liberado: ${brl(S.settings.limite)} por pessoa, por dia</span></div>
-   <table><thead><tr><th>Data</th><th>Dia</th><th class="r">Lançamentos</th><th class="r">Excedente (vale)</th><th class="r">Total do dia</th></tr></thead><tbody>
-   ${dates.map(d=>{const e=exc.filter(v=>v.date===d).reduce((s,v)=>s+v.valor,0);return `<tr><td>${dmy(d)}</td><td>${DL[fromISO(d).getDay()]}</td><td class="r">${by[d].length}</td><td class="r ${e?"neg":""}">${e?brl(e):"—"}</td><td class="r">${brl(by[d].reduce((s,c)=>s+c.valor,0))}</td></tr>`}).join("")||`<tr><td colspan="5">Nenhum gasto no mês.</td></tr>`}
-   </tbody>${dates.length?`<tfoot><tr class="tot"><td>Total</td><td></td><td class="r">${mc.length}</td><td class="r neg">${brl(ex)}</td><td class="r">${brl(tot)}</td></tr></tfoot>`:""}</table>
-   <div class="d-sec d-mt"><h2>Por pessoa</h2></div>
-   <table><thead><tr><th>Pessoa</th><th class="r">Refeições</th><th class="r">Média</th><th class="r">Total</th></tr></thead><tbody>
-   ${Object.entries(pp).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>`<tr><td><b>${k==="_"?"Geral (sem pessoa)":esc((P(k)||{nome:"—"}).nome)}</b></td><td class="r">${o.n}</td><td class="r">${brl(o.v/o.n)}</td><td class="r">${brl(o.v)}</td></tr>`).join("")||`<tr><td colspan="4">—</td></tr>`}</tbody></table>
-   <p class="d-note">Os gastos do cartão são custo da empresa. O excedente acima do liberado foi lançado como vale da pessoa e descontado no pagamento.</p>
-  </div>${dFoot("c"+y+m+tot,1,1)}`;
+/* páginas de um relatório: a mesma faixa de cima em todas, rodapé com "página x de y" */
+function dPages(title,sub,seed,bodies){bodies=bodies.filter(Boolean);return bodies.map((b,i)=>`${dBand(title,sub)}<div class="d-body">${b}</div>${dFoot(seed,i+1,bodies.length)}`)}
+const sv=v=>`<span style="color:${v<0?"#C0392B":"#1E8A57"};font-weight:700">${v<0?"− ":""}${brl(Math.abs(v))}</span>`;
+/* ---------- cartão ---------- */
+function docCartao(R){
+  const all=S.cartao.filter(c=>inR(c.date,R.a,R.b)),tot=all.reduce((s,c)=>s+c.valor,0);
+  const excAll=S.vales.filter(v=>v.origem==="cartao"&&inR(v.date,R.a,R.b)),ex=excAll.reduce((s,v)=>s+v.valor,0);
+  const days=new Set(all.map(c=>c.date)).size;
+  const kpis=`<div class="d-kpis"><div class="hl"><span>Total no cartão</span><b>${brl(tot)}</b></div><div><span>Lançamentos</span><b>${all.length}</b></div><div><span>Dias com gasto</span><b>${days}</b></div><div><span>Virou vale</span><b>${brl(ex)}</b></div></div>`;
+  const dayTab=(q,first)=>{const mc=all.filter(c=>inR(c.date,q.start,q.end)),exc=excAll.filter(v=>inR(v.date,q.start,q.end));
+    const by={};mc.forEach(c=>(by[c.date]=by[c.date]||[]).push(c));const dates=Object.keys(by).sort(),t=mc.reduce((s,c)=>s+c.valor,0),e2=exc.reduce((s,v)=>s+v.valor,0);
+    return `<div class="d-sec ${first?"":"d-mt"}"><h2>${R.m?hName(q):"Gastos por dia"}</h2><span>liberado: ${brl(S.settings.limite)} por pessoa, por dia</span></div>
+    <table class="${dates.length>14?"tight":""}"><thead><tr><th>Data</th><th>Dia</th><th class="r">Lançamentos</th><th class="r">Excedente (vale)</th><th class="r">Total do dia</th></tr></thead><tbody>
+    ${dates.map(d=>{const e=exc.filter(v=>v.date===d).reduce((s,v)=>s+v.valor,0);return `<tr><td>${dmy(d)}</td><td>${DL[fromISO(d).getDay()]}</td><td class="r">${by[d].length}</td><td class="r ${e?"neg":""}">${e?brl(e):"—"}</td><td class="r">${brl(by[d].reduce((s,c)=>s+c.valor,0))}</td></tr>`}).join("")||`<tr><td colspan="5">Nenhum gasto nesta quinzena.</td></tr>`}
+    </tbody>${dates.length?`<tfoot><tr class="tot"><td>${R.m?(q.h===1?"Total da 1ª quinzena":"Total da 2ª quinzena"):"Total da quinzena"}</td><td></td><td class="r">${mc.length}</td><td class="r neg">${brl(e2)}</td><td class="r">${brl(t)}</td></tr></tfoot>`:""}</table>`};
+  const pp={};all.forEach(c=>{const k=c.pid||"_";pp[k]=pp[k]||{n:0,v:0,h:[0,0]};pp[k].n++;pp[k].v+=c.valor;if(R.m)pp[k].h[+c.date.slice(8)<=15?0:1]+=c.valor});
+  const nm=k=>k==="_"?"Geral (sem pessoa)":esc((P(k)||{nome:"—"}).nome);
+  const ord=Object.entries(pp).sort((a,b)=>b[1].v-a[1].v);
+  const pess=R.m?`<div class="d-sec d-mt"><h2>Por pessoa no mês</h2></div>
+    <table><thead><tr><th>Pessoa</th><th class="r">Refeições</th><th class="r">1ª quinzena</th><th class="r">2ª quinzena</th><th class="r">Total</th></tr></thead><tbody>
+    ${ord.map(([k,o])=>`<tr><td><b>${nm(k)}</b></td><td class="r">${o.n}</td><td class="r">${o.h[0]?brl(o.h[0]):"—"}</td><td class="r">${o.h[1]?brl(o.h[1]):"—"}</td><td class="r">${brl(o.v)}</td></tr>`).join("")||`<tr><td colspan="5">—</td></tr>`}</tbody></table>`
+   :`<div class="d-sec d-mt"><h2>Por pessoa</h2></div>
+    <table><thead><tr><th>Pessoa</th><th class="r">Refeições</th><th class="r">Média</th><th class="r">Total</th></tr></thead><tbody>
+    ${ord.map(([k,o])=>`<tr><td><b>${nm(k)}</b></td><td class="r">${o.n}</td><td class="r">${brl(o.v/o.n)}</td><td class="r">${brl(o.v)}</td></tr>`).join("")||`<tr><td colspan="4">—</td></tr>`}</tbody></table>`;
+  const note=`<p class="d-note">Os gastos do cartão são custo da empresa. O excedente acima do liberado foi lançado como vale da pessoa e descontado no pagamento.</p>`;
+  const title=R.m?"Cartão do mês":"Cartão da quinzena",sub=`<b>${R.bold}</b> · emitido em ${dmy(TODAY)}`,seed="c"+R.tag+tot;
+  if(!R.m)return dPages(title,sub,seed,[kpis+dayTab(R.q,true)+pess+note]);
+  const d1=new Set(all.filter(c=>+c.date.slice(8)<=15).map(c=>c.date)).size,d2=days-d1;
+  if(days<=14&&ord.length<=6)return dPages(title,sub,seed,[kpis+dayTab(R.hs[0],true)+dayTab(R.hs[1])+pess+note]);
+  return dPages(title,sub,seed,[kpis+dayTab(R.hs[0],true),dayTab(R.hs[1],true)+pess+note]);
 }
-/* pacotes do mês: dia a dia, quinzenas, destaques e o ano */
-function pkMonth(y,m){const[a,b]=monthRange(y,m),inM=d=>d>=a&&d<=b;
+function waCartao(R){const mc=S.cartao.filter(c=>inR(c.date,R.a,R.b));const h=R.m?R.hs.map(q=>`\n${q.h===1?"1ª":"2ª"} quinzena (${q.label}): ${brl(mc.filter(c=>inR(c.date,q.start,q.end)).reduce((s,c)=>s+c.valor,0))}`).join(""):"";return `*${S.settings.empresa} – Cartão ${R.m?"de "+R.short:"da quinzena de "+R.q.label}*\n${mc.length} lançamentos${h}\n*Total: ${brl(mc.reduce((s,c)=>s+c.valor,0))}*`}
+/* ---------- pacotes ---------- */
+function pkRange(a,b){const inM=d=>d>=a&&d<=b;
   const pk=(S.pacotes||[]).filter(x=>inM(x.date));
   const dates=[...new Set([...pk.map(x=>x.date),...S.dias.filter(d=>inM(d.date)).map(d=>d.date)])].sort();
   const rows=dates.map(d=>{const k=pkOf(d),c=dayCost(d),q=k?k.qtd:0,r=k?k.valor:0;return {d,q,r,eq:c.eq,ca:c.ca,s:r-c.eq-c.ca,has:!!k}});
   const sum=L=>L.reduce((t,o)=>({q:t.q+o.q,r:t.r+o.r,eq:t.eq+o.eq,ca:t.ca+o.ca,s:t.s+o.s,n:t.n+(o.has?1:0)}),{q:0,r:0,eq:0,ca:0,s:0,n:0});
-  return {pk,rows,t:sum(rows),q1:sum(rows.filter(o=>+o.d.slice(8)<=15)),q2:sum(rows.filter(o=>+o.d.slice(8)>15))}}
-function docPacotes(y,m){
-  const M=pkMonth(y,m),T=M.t,last=new Date(y,m+1,0).getDate(),wp=M.rows.filter(o=>o.has);
+  return {pk,rows,t:sum(rows),sum}}
+const pkMonth=(y,m)=>{const[a,b]=monthRange(y,m);return pkRange(a,b)};
+function docPacotes(R){
+  const M=pkRange(R.a,R.b),T=M.t,wp=M.rows.filter(o=>o.has),y=R.y;
   const best=wp.slice().sort((a,b)=>b.s-a.s)[0],most=wp.slice().sort((a,b)=>b.q-a.q)[0],worst=wp.length>1?wp.slice().sort((a,b)=>a.s-b.s)[0]:null;
-  const pp=v=>v?brl(v):"—",sv=v=>`<span style="color:${v<0?"#C0392B":"#1E8A57"};font-weight:700">${v<0?"− ":""}${brl(Math.abs(v))}</span>`;
-  const head=`${dBand("Pacotes do mês",`<b>${cap(MES[m])} de ${y}</b> · emitido em ${dmy(TODAY)}`)}`;
-  const kpis=`<div class="d-kpis"><div class="hl"><span>Sobrou no mês</span><b>${T.s<0?"− ":""}${brl(Math.abs(T.s))}</b></div><div><span>Pacotes</span><b>${fmtN(T.q)}</b></div><div><span>Rendimento</span><b>${brl(T.r)}</b></div><div><span>Equipe + cartão</span><b>${brl(T.eq+T.ca)}</b></div></div>`;
-  const tab=`<div class="d-sec"><h2>Dia a dia</h2><span>${plural(T.n,"dia com pacotes","dias com pacotes")}</span></div>
-   <table class="${M.rows.length>20?"tight":""}"><thead><tr><th>Data</th><th>Dia</th><th class="r">Pacotes</th><th class="r">Rendeu</th><th class="r">Por pacote</th><th class="r">Equipe</th><th class="r">Cartão</th><th class="r">Sobrou</th></tr></thead><tbody>
-   ${M.rows.map(o=>`<tr><td>${dmy(o.d)}</td><td>${DL[fromISO(o.d).getDay()]}</td><td class="r">${o.has?fmtN(o.q):"—"}</td><td class="r">${o.has?brl(o.r):"—"}</td><td class="r">${o.q&&o.r?brl(o.r/o.q):"—"}</td><td class="r">${pp(o.eq)}</td><td class="r">${pp(o.ca)}</td><td class="r">${sv(o.s)}</td></tr>`).join("")}
-   </tbody><tfoot><tr class="tot"><td>Mês</td><td></td><td class="r">${fmtN(T.q)}</td><td class="r">${brl(T.r)}</td><td class="r">${T.q&&T.r?brl(T.r/T.q):"—"}</td><td class="r">${brl(T.eq)}</td><td class="r">${brl(T.ca)}</td><td class="r">${sv(T.s)}</td></tr></tfoot></table>`;
-  const qrow=(l,o)=>`<tr><td><b>${l}</b></td><td class="r">${o.n}</td><td class="r">${fmtN(o.q)}</td><td class="r">${brl(o.r)}</td><td class="r">${brl(o.eq+o.ca)}</td><td class="r">${sv(o.s)}</td></tr>`;
-  const quinz=`<div class="d-sec d-mt"><h2>Quinzenas do mês</h2></div>
-   <table><thead><tr><th>Quinzena</th><th class="r">Dias</th><th class="r">Pacotes</th><th class="r">Rendimento</th><th class="r">Equipe + cartão</th><th class="r">Sobrou</th></tr></thead><tbody>${qrow(`1 a 15 de ${MES[m]}`,M.q1)}${qrow(`16 a ${last} de ${MES[m]}`,M.q2)}</tbody></table>`;
-  const dest=`<div class="d-sec d-mt"><h2>Destaques</h2></div>
+  const pp=v=>v?brl(v):"—",pq=(q,r)=>q&&r?brl(r/q):"—";
+  const kpis=`<div class="d-kpis"><div class="hl"><span>Sobrou ${R.m?"no mês":"na quinzena"}</span><b>${T.s<0?"− ":""}${brl(Math.abs(T.s))}</b></div><div><span>Pacotes</span><b>${fmtN(T.q)}</b></div><div><span>Rendimento</span><b>${brl(T.r)}</b></div><div><span>Equipe + cartão</span><b>${brl(T.eq+T.ca)}</b></div></div>`;
+  const tab=(q,first)=>{const rows=M.rows.filter(o=>inR(o.d,q.start,q.end)),t=M.sum(rows);
+    return `<div class="d-sec ${first?"":"d-mt"}"><h2>${R.m?hName(q):"Dia a dia"}</h2><span>${plural(t.n,"dia com pacotes","dias com pacotes")}</span></div>
+    <table class="${rows.length>12?"tight":""}"><thead><tr><th>Data</th><th>Dia</th><th class="r">Pacotes</th><th class="r">Rendeu</th><th class="r">Por pacote</th><th class="r">Equipe</th><th class="r">Cartão</th><th class="r">Sobrou</th></tr></thead><tbody>
+    ${rows.map(o=>`<tr><td>${dmy(o.d)}</td><td>${DL[fromISO(o.d).getDay()]}</td><td class="r">${o.has?fmtN(o.q):"—"}</td><td class="r">${o.has?brl(o.r):"—"}</td><td class="r">${pq(o.q,o.r)}</td><td class="r">${pp(o.eq)}</td><td class="r">${pp(o.ca)}</td><td class="r">${sv(o.s)}</td></tr>`).join("")||`<tr><td colspan="8">Nada lançado nesta quinzena.</td></tr>`}
+    </tbody>${rows.length?`<tfoot><tr class="tot"><td>${R.m?(q.h===1?"1ª quinzena":"2ª quinzena"):"Quinzena"}</td><td></td><td class="r">${fmtN(t.q)}</td><td class="r">${brl(t.r)}</td><td class="r">${pq(t.q,t.r)}</td><td class="r">${brl(t.eq)}</td><td class="r">${brl(t.ca)}</td><td class="r">${sv(t.s)}</td></tr></tfoot>`:""}</table>`};
+  const dest=`<div class="d-sec d-mt"><h2>Destaques ${R.m?"do mês":"da quinzena"}</h2></div>
    <div class="d-meta" style="grid-template-columns:1fr 1fr 1fr 1fr"><div><span>Melhor dia (mais sobrou)</span><b>${best?dm(best.d)+" · "+brl(best.s):"—"}</b></div><div><span>Mais pacotes</span><b>${most?dm(most.d)+" · "+fmtN(most.q):"—"}</b></div><div><span>Média por dia</span><b>${T.n?fmtN(T.q/T.n)+" pacotes":"—"}</b></div><div><span>Dia mais fraco</span><b>${worst?dm(worst.d)+" · "+(worst.s<0?"− ":"")+brl(Math.abs(worst.s)):"—"}</b></div></div>`;
-  const ms=[];for(let i=0;i<12;i++){const mm=pkMonth(y,i);if(mm.pk.length)ms.push({i,t:mm.t})}
-  const ano=`<div class="d-sec d-mt"><h2>Meses de ${y}</h2><span>só meses com pacotes</span></div>
-   <table><thead><tr><th>Mês</th><th class="r">Dias</th><th class="r">Pacotes</th><th class="r">Rendimento</th><th class="r">Por pacote</th><th class="r">Equipe + cartão</th><th class="r">Sobrou</th></tr></thead><tbody>
-   ${ms.map(o=>`<tr${o.i===m?' style="font-weight:700"':""}><td>${cap(MES[o.i])}</td><td class="r">${o.t.n}</td><td class="r">${fmtN(o.t.q)}</td><td class="r">${brl(o.t.r)}</td><td class="r">${o.t.q&&o.t.r?brl(o.t.r/o.t.q):"—"}</td><td class="r">${brl(o.t.eq+o.t.ca)}</td><td class="r">${sv(o.t.s)}</td></tr>`).join("")}</tbody>
-   ${ms.length>1?(()=>{const a=ms.reduce((t,o)=>({n:t.n+o.t.n,q:t.q+o.t.q,r:t.r+o.t.r,c:t.c+o.t.eq+o.t.ca,s:t.s+o.t.s}),{n:0,q:0,r:0,c:0,s:0});return `<tfoot><tr class="tot"><td>Ano</td><td class="r">${a.n}</td><td class="r">${fmtN(a.q)}</td><td class="r">${brl(a.r)}</td><td class="r">${a.q&&a.r?brl(a.r/a.q):"—"}</td><td class="r">${brl(a.c)}</td><td class="r">${sv(a.s)}</td></tr></tfoot>`})():""}</table>`;
+  const qrow=(l,t,bold)=>`<tr${bold?' style="font-weight:700"':""}><td><b>${l}</b></td><td class="r">${t.n}</td><td class="r">${fmtN(t.q)}</td><td class="r">${brl(t.r)}</td><td class="r">${pq(t.q,t.r)}</td><td class="r">${brl(t.eq+t.ca)}</td><td class="r">${sv(t.s)}</td></tr>`;
+  const thQ=`<thead><tr><th>Quinzena</th><th class="r">Dias</th><th class="r">Pacotes</th><th class="r">Rendimento</th><th class="r">Por pacote</th><th class="r">Equipe + cartão</th><th class="r">Sobrou</th></tr></thead>`;
+  /* todas as quinzenas do ano com pacotes */
+  const qs=[];for(let i=0;i<24;i++){const q=qMake(y,Math.floor(i/2),i%2+1);if(q.start>TODAY)break;const mm=pkRange(q.start,q.end);if(mm.pk.length)qs.push({q,t:mm.t})}
+  const at=qs.reduce((a,o)=>({n:a.n+o.t.n,q:a.q+o.t.q,r:a.r+o.t.r,eq:a.eq+o.t.eq,ca:a.ca+o.t.ca,s:a.s+o.t.s}),{n:0,q:0,r:0,eq:0,ca:0,s:0});
+  const ano=`<div class="d-sec d-mt"><h2>Quinzenas de ${y}</h2><span>só quinzenas com pacotes</span></div>
+   <table class="${qs.length>12?"tight":""}">${thQ}<tbody>${qs.map(o=>qrow(o.q.label,o.t,o.q.start===(R.m?"":R.a)||(R.m&&o.q.m===R.mo))).join("")}</tbody>
+   ${qs.length>1?`<tfoot><tr class="tot"><td>Ano</td><td class="r">${at.n}</td><td class="r">${fmtN(at.q)}</td><td class="r">${brl(at.r)}</td><td class="r">${pq(at.q,at.r)}</td><td class="r">${brl(at.eq+at.ca)}</td><td class="r">${sv(at.s)}</td></tr></tfoot>`:""}</table>`;
   const note=`<p class="d-note">Sobrou = quanto rendeu − diárias da equipe − gastos no cartão do dia. Os vales não entram aqui, porque já são parte das diárias. Dias sem pacotes lançados aparecem com o custo da equipe.</p>`;
-  const seed="p"+y+m+T.q+T.r;
-  if(M.rows.length<=12)return [`${head}<div class="d-body">${kpis}${tab}${quinz}${dest}${ano}${note}</div>${dFoot(seed,1,1)}`];
-  return [`${head}<div class="d-body">${kpis}${tab}</div>${dFoot(seed,1,2)}`,`${head}<div class="d-body">${quinz}${dest}${ano}${note}</div>${dFoot(seed,2,2)}`]}
-function waPacotes(y,m){const M=pkMonth(y,m),T=M.t;return `*${S.settings.empresa} – Pacotes de ${MES[m]} de ${y}*\nPacotes: ${fmtN(T.q)}\nRendimento: ${brl(T.r)}\nEquipe + cartão: ${brl(T.eq+T.ca)}\n*Sobrou: ${T.s<0?"− ":""}${brl(Math.abs(T.s))}*`}
-function docMensal(y,m){
-  const q1=qMake(y,m,1),q2=qMake(y,m,2),T1=qTotals(q1),T2=qTotals(q2);
-  const row=(q,T)=>`<tr><td><b>${q.label}</b></td><td class="r">${T.diarias}</td><td class="r">${brl(T.bruto)}</td><td class="r neg">${T.vales?"− "+brl(T.vales):"—"}</td><td class="r">${brl(T.aPagar)}</td><td class="r">${brl(T.cartao)}</td><td class="r">${brl(T.bruto+T.cartao)}</td></tr>`;
-  const ids=[...new Set([...T1.L,...T2.L].map(o=>o.p.id))];
-  const per=ids.map(id=>{const p=P(id),a=calc(id,q1),b=calc(id,q2);return {p,n:a.n+b.n,bruto:a.bruto+b.bruto,vales:a.valesSum+b.valesSum,liq:Math.max(0,a.liquido)+Math.max(0,b.liquido),pago:a.paid+b.paid}}).sort((a,b)=>a.p.nome.localeCompare(b.p.nome));
-  const tot={d:T1.diarias+T2.diarias,b:T1.bruto+T2.bruto,v:T1.vales+T2.vales,p:T1.aPagar+T2.aPagar,c:T1.cartao+T2.cartao};
-  return `${dBand("Fechamento do mês",`<b>${cap(MES[m])} de ${y}</b> · emitido em ${dmy(TODAY)}`)}
-  <div class="d-body">
-   <div class="d-kpis"><div class="hl"><span>Custo total do mês</span><b>${brl(tot.b+tot.c)}</b></div><div><span>Diárias</span><b>${tot.d}</b></div><div><span>Pagamentos</span><b>${brl(tot.p)}</b></div><div><span>Cartão</span><b>${brl(tot.c)}</b></div></div>
-   <div class="d-sec"><h2>Quinzenas do mês</h2></div>
-   <table><thead><tr><th>Quinzena</th><th class="r">Diárias</th><th class="r">Bruto</th><th class="r">Vales</th><th class="r">A pagar</th><th class="r">Cartão</th><th class="r">Custo total</th></tr></thead><tbody>${row(q1,T1)}${row(q2,T2)}</tbody>
-   <tfoot><tr class="tot"><td>Mês</td><td class="r">${tot.d}</td><td class="r">${brl(tot.b)}</td><td class="r neg">− ${brl(tot.v)}</td><td class="r">${brl(tot.p)}</td><td class="r">${brl(tot.c)}</td><td class="r">${brl(tot.b+tot.c)}</td></tr></tfoot></table>
-   <div class="d-sec d-mt"><h2>Por pessoa no mês</h2></div>
-   <table><thead><tr><th>Nome</th><th class="r">Dias</th><th class="r">Bruto</th><th class="r">Vales</th><th class="r">A receber</th><th class="r">Já pago</th></tr></thead><tbody>
-   ${per.map(o=>`<tr><td><b>${esc(o.p.nome)}</b></td><td class="r">${o.n}</td><td class="r">${brl(o.bruto)}</td><td class="r ${o.vales?"neg":""}">${o.vales?"− "+brl(o.vales):"—"}</td><td class="r">${brl(o.liq)}</td><td class="r" style="color:#1E8A57">${brl(o.pago)}</td></tr>`).join("")||`<tr><td colspan="6">Sem lançamentos no mês.</td></tr>`}</tbody></table>
-   <p class="d-note">Custo total = diárias trabalhadas + refeições pagas no cartão. Os vales são adiantamentos e já estão dentro das diárias.</p>
-   <div class="d-sigs" style="padding-top:44px"><div><b>Conferido por</b>Nome e data</div><div><b>Responsável</b>${esc(S.settings.empresa)}</div></div>
-  </div>${dFoot("m"+y+m+tot.p,1,1)}`;
+  const title=R.m?"Pacotes do mês":"Pacotes da quinzena",sub=`<b>${R.bold}</b> · emitido em ${dmy(TODAY)}`,seed="p"+R.tag+T.q+T.r;
+  if(!R.m){if(M.rows.length<=8&&qs.length<=6)return dPages(title,sub,seed,[kpis+tab(R.q,true)+dest+ano+note]);
+    return dPages(title,sub,seed,[kpis+tab(R.q,true)+dest+note,ano.replace('d-sec d-mt','d-sec')])}
+  const mt=R.hs.map(q=>M.sum(M.rows.filter(o=>inR(o.d,q.start,q.end))));
+  const resumo=`<div class="d-sec d-mt"><h2>Quinzenas do mês</h2></div><table>${thQ}<tbody>${qrow(R.hs[0].label,mt[0])}${qrow(R.hs[1].label,mt[1])}</tbody>
+   <tfoot><tr class="tot"><td>Mês</td><td class="r">${T.n}</td><td class="r">${fmtN(T.q)}</td><td class="r">${brl(T.r)}</td><td class="r">${pq(T.q,T.r)}</td><td class="r">${brl(T.eq+T.ca)}</td><td class="r">${sv(T.s)}</td></tr></tfoot></table>`;
+  if(M.rows.length<=10)return dPages(title,sub,seed,[kpis+tab(R.hs[0],true)+tab(R.hs[1])+resumo+dest+note]);
+  return dPages(title,sub,seed,[kpis+tab(R.hs[0],true)+resumo,tab(R.hs[1],true)+dest+note]);
 }
+function waPacotes(R){const M=pkRange(R.a,R.b),T=M.t;const h=R.m?R.hs.map(q=>{const t=M.sum(M.rows.filter(o=>inR(o.d,q.start,q.end)));return `\n${q.h===1?"1ª":"2ª"} quinzena: ${fmtN(t.q)} pacotes · ${brl(t.r)} · sobrou ${t.s<0?"− ":""}${brl(Math.abs(t.s))}`}).join(""):"";
+  return `*${S.settings.empresa} – Pacotes ${R.m?"de "+R.short:"da quinzena de "+R.q.label}*${h}\nPacotes: ${fmtN(T.q)}\nRendimento: ${brl(T.r)}\nEquipe + cartão: ${brl(T.eq+T.ca)}\n*Sobrou: ${T.s<0?"− ":""}${brl(Math.abs(T.s))}*`}
+/* ---------- fechamento (pessoas) ---------- */
+function docMensal(R){
+  const Ts=R.hs.map(qTotals);
+  const tot=Ts.reduce((a,T)=>({d:a.d+T.diarias,b:a.b+T.bruto,v:a.v+T.vales,p:a.p+T.aPagar,c:a.c+T.cartao}),{d:0,b:0,v:0,p:0,c:0});
+  const kpis=`<div class="d-kpis"><div class="hl"><span>Custo total ${R.m?"do mês":"da quinzena"}</span><b>${brl(tot.b+tot.c)}</b></div><div><span>Diárias</span><b>${tot.d}</b></div><div><span>Pagamentos</span><b>${brl(tot.p)}</b></div><div><span>Cartão</span><b>${brl(tot.c)}</b></div></div>`;
+  const pTab=(q,T,first)=>{const per=T.L.map(o=>{const c=o.c;return {p:o.p,n:c.n,bruto:c.bruto,vales:c.valesSum,liq:Math.max(0,c.liquido),pago:c.paid}}).sort((a,b)=>a.p.nome.localeCompare(b.p.nome));
+    const t=per.reduce((a,o)=>({n:a.n+o.n,b:a.b+o.bruto,v:a.v+o.vales,l:a.l+o.liq,pg:a.pg+o.pago}),{n:0,b:0,v:0,l:0,pg:0});
+    return `<div class="d-sec ${first?"":"d-mt"}"><h2>${R.m?hName(q):"Por pessoa"}</h2>${T.cartao?`<span>cartão na quinzena: ${brl(T.cartao)}</span>`:""}</div>
+    <table><thead><tr><th>Nome</th><th class="r">Dias</th><th class="r">Bruto</th><th class="r">Vales</th><th class="r">A receber</th><th class="r">Já pago</th></tr></thead><tbody>
+    ${per.map(o=>`<tr><td><b>${esc(o.p.nome)}</b></td><td class="r">${o.n}</td><td class="r">${brl(o.bruto)}</td><td class="r ${o.vales?"neg":""}">${o.vales?"− "+brl(o.vales):"—"}</td><td class="r">${brl(o.liq)}</td><td class="r" style="color:#1E8A57">${o.pago?brl(o.pago):"—"}</td></tr>`).join("")||`<tr><td colspan="6">Sem lançamentos nesta quinzena.</td></tr>`}</tbody>
+    ${per.length?`<tfoot><tr class="tot"><td>${R.m?(q.h===1?"Total da 1ª quinzena":"Total da 2ª quinzena"):"Total da quinzena"}</td><td class="r">${t.n}</td><td class="r">${brl(t.b)}</td><td class="r neg">${t.v?"− "+brl(t.v):"—"}</td><td class="r">${brl(t.l)}</td><td class="r">${brl(t.pg)}</td></tr></tfoot>`:""}</table>`};
+  const row=(q,T)=>`<tr><td><b>${q.label}</b></td><td class="r">${T.diarias}</td><td class="r">${brl(T.bruto)}</td><td class="r neg">${T.vales?"− "+brl(T.vales):"—"}</td><td class="r">${brl(T.aPagar)}</td><td class="r">${brl(T.cartao)}</td><td class="r">${brl(T.bruto+T.cartao)}</td></tr>`;
+  const resumo=`<div class="d-sec d-mt"><h2>Total do mês</h2></div>
+   <table><thead><tr><th>Quinzena</th><th class="r">Diárias</th><th class="r">Bruto</th><th class="r">Vales</th><th class="r">A pagar</th><th class="r">Cartão</th><th class="r">Custo total</th></tr></thead><tbody>${R.hs.map((q,i)=>row(q,Ts[i])).join("")}</tbody>
+   <tfoot><tr class="tot"><td>Mês</td><td class="r">${tot.d}</td><td class="r">${brl(tot.b)}</td><td class="r neg">${tot.v?"− "+brl(tot.v):"—"}</td><td class="r">${brl(tot.p)}</td><td class="r">${brl(tot.c)}</td><td class="r">${brl(tot.b+tot.c)}</td></tr></tfoot></table>`;
+  const note=`<p class="d-note">Custo total = diárias trabalhadas + refeições pagas no cartão. Os vales são adiantamentos e já estão dentro das diárias.</p>`;
+  const sigs=`<div class="d-sigs" style="padding-top:44px"><div><b>Conferido por</b>Nome e data</div><div><b>Responsável</b>${esc(S.settings.empresa)}</div></div>`;
+  const title=R.m?"Fechamento do mês":"Fechamento da quinzena",sub=`<b>${R.bold}</b> · emitido em ${dmy(TODAY)}`,seed="m"+R.tag+tot.p;
+  if(!R.m)return dPages(title,sub,seed,[kpis+pTab(R.q,Ts[0],true)+note+sigs]);
+  const n=Ts[0].L.length+Ts[1].L.length;
+  if(n<=12)return dPages(title,sub,seed,[kpis+pTab(R.hs[0],Ts[0],true)+pTab(R.hs[1],Ts[1])+resumo+note+sigs]);
+  return dPages(title,sub,seed,[kpis+pTab(R.hs[0],Ts[0],true)+resumo,pTab(R.hs[1],Ts[1],true)+note+sigs]);
+}
+function waMensal(R){const Ts=R.hs.map(qTotals);const c=Ts.reduce((s,T)=>s+T.cartao,0),b=Ts.reduce((s,T)=>s+T.bruto,0);
+  return `*${S.settings.empresa} – Fechamento ${R.m?"de "+R.short:"da quinzena de "+R.q.label}*${R.hs.map((q,i)=>`\n${R.m?(q.h===1?"1ª":"2ª")+" quinzena":"A pagar"}${R.m?" ("+q.label+")":""}: ${brl(Ts[i].aPagar)}`).join("")}\nCartão: ${brl(c)}\n*Custo total: ${brl(b+c)}*`}
 function docHistorico(pid,y){
   const p=P(pid);const rows=[];for(let i=1;i<=24;i++){const q=qMake(y,Math.floor((i-1)/2),(i-1)%2+1);if(q.start>TODAY)continue;const c=calc(pid,q);if(c.n||c.valesSum||c.carry)rows.push({q,c})}
   const t=rows.reduce((s,r)=>({n:s.n+r.c.n,b:s.b+r.c.bruto,v:s.v+r.c.valesSum,l:s.l+Math.max(0,r.c.liquido),pg:s.pg+r.c.paid}),{n:0,b:0,v:0,l:0,pg:0});
@@ -2243,8 +2330,6 @@ function waQuinzena(q){const T=qTotals(q);
     const linha=({p,c},i)=>`${i+1}. *${p.nome}*: ${brl(c.falta||Math.max(0,c.liquido))}${c.parcial?` (resto; já recebeu ${brl(c.paid)})`:""}\nPix: ${p.pix||"sem chave cadastrada"}`;
     return `*${S.settings.empresa} – Pagamento da quinzena ${q.short}*\n\nOi${fn}! ${R_.sent>0?`Te mandei ${brl(R_.sent)} por Pix.`:`Vou te mandar ${brl(R_.need)} por Pix.`} Paga o pessoal assim:\n\n${abertos.map(linha).join("\n\n")||"Todo mundo já está pago."}\n\n*Total: ${brl(r2(abertos.reduce((a,o)=>a+(o.c.falta||Math.max(0,o.c.liquido)),0)))}*${L.length>abertos.length?`\n(${plural(L.length-abertos.length,"pessoa já paga","pessoas já pagas")})`:""}\n\nQuando pagar, me avisa e manda os comprovantes. 👍`}
   return `*${S.settings.empresa} – Quinzena de ${q.full}*\n\n${T.L.slice().sort((a,b)=>a.p.nome.localeCompare(b.p.nome)).map(({p,c})=>`• ${p.nome}: ${c.n} diárias, ${brl(c.liquido)}${c.full?" ✓ pago":c.parcial?` (pago ${brl(c.paid)})`:""}`).join("\n")}\n\n*Total a pagar: ${brl(T.aPagar)}*\nJá pago: ${brl(T.pago)}\nFalta pagar: ${brl(r2(T.aPagar-T.pago))}\nCartão (refeições): ${brl(T.cartao)}`}
-function waCartao(y,m){const mc=monthCartao(y,m);return `*${S.settings.empresa} – Cartão de ${MES[m]} de ${y}*\n${mc.length} lançamentos\n*Total: ${brl(mc.reduce((s,c)=>s+c.valor,0))}*`}
-function waMensal(y,m){const T1=qTotals(qMake(y,m,1)),T2=qTotals(qMake(y,m,2));return `*${S.settings.empresa} – Fechamento de ${MES[m]} de ${y}*\n1ª quinzena: ${brl(T1.aPagar)}\n2ª quinzena: ${brl(T2.aPagar)}\nCartão: ${brl(T1.cartao+T2.cartao)}\n*Custo total: ${brl(T1.bruto+T2.bruto+T1.cartao+T2.cartao)}*`}
 function waVales(q){const vs=S.vales.filter(v=>inQ(v.date,q));return `*${S.settings.empresa} – Vales de ${q.full}*\n${vs.map(v=>`• ${dm(v.date)} ${(P(v.pid)||{nome:""}).nome}: ${brl(v.valor)}`).join("\n")}\n*Total: ${brl(vs.reduce((s,v)=>s+v.valor,0))}*`}
 
 /* ---------- PDF, Excel, impressão ---------- */
@@ -2496,7 +2581,7 @@ function understand(raw){
     if(/^quem/.test(t)){const ds=S.dias.filter(x=>x.date===date).map(x=>P(x.pid)).filter(Boolean);
       return {text:ds.length?`${date===TODAY?"Hoje":cap(longDate(date))} trabalharam: <b>${ds.map(p=>esc(first(p.nome))).join(", ")}</b> (${plural(ds.length,"diária","diárias")}).`:`Não tem diária lançada ${date===TODAY?"hoje":"em "+longDate(date).toLowerCase()}.`}}
     if(/(cartao|gastei|gasto|refeic|almoc)/.test(t)){const td=fromISO(TODAY);const mc=monthCartao(td.getFullYear(),td.getMonth());const tot=mc.reduce((s,c)=>s+c.valor,0);const exc=S.vales.filter(v=>v.origem==="cartao"&&v.date.slice(0,7)===TODAY.slice(0,7)).reduce((s,v)=>s+v.valor,0);
-      return {text:`Em ${MES[td.getMonth()]}, o cartão teve <b>${brl(tot)}</b> em ${plural(mc.length,"lançamento","lançamentos")}. Nesta quinzena, ${brl(qTotals(q).cartao)}.${exc?` O que passou do liberado (${brl(exc)}) virou vale.`:""}`,btns:[{l:"Ver o cartão do mês",act:"openDoc",data:{t:"cartao"},ic:"i-card"}]}}
+      return {text:`Em ${MES[td.getMonth()]}, o cartão teve <b>${brl(tot)}</b> em ${plural(mc.length,"lançamento","lançamentos")}. Nesta quinzena, ${brl(qTotals(q).cartao)}.${exc?` O que passou do liberado (${brl(exc)}) virou vale.`:""}`,btns:[{l:"Ver o cartão da quinzena",act:"openDoc",data:{t:"cartao"},ic:"i-card"}]}}
     if(/(diaria|dias)/.test(t)&&ppl.length){const p=ppl[0].p,c=calc(p.id,q);return {text:`${esc(p.nome)} tem <b>${plural(c.n,"diária","diárias")}</b> nesta quinzena, que dão ${brl(c.bruto)}.`}}
     if(ppl.length)return {text:ppl.map(({p})=>{const c=calc(p.id,q);return `<b>${esc(p.nome)}</b>: ${plural(c.n,"diária","diárias")} (${brl(c.bruto)})${c.valesSum?`, menos ${brl(c.valesSum)} de vale`:""}${c.carry?`, menos ${brl(-c.carry)} que ficou devendo`:""}. ${c.liquido<0?`Ficou devendo ${brl(-c.liquido)}.`:`Tem <b>${brl(c.liquido)}</b> a receber${c.pago?", já pago":""}.`}`}).join("<br>"),btns:ppl.length===1?[{l:"Ver o recibo",act:"openDoc",data:{t:"recibos",id:ppl[0].p.id},ic:"i-doc"}]:null};
     const T=qTotals(q);return {text:`Nesta quinzena (${q.label}) são <b>${plural(T.diarias,"diária","diárias")}</b> e você deve <b>${brl(T.aPagar)}</b> para ${plural(T.L.length,"pessoa","pessoas")}, já descontados ${brl(T.vales)} de vales.${T.pago?` Já pagou ${brl(T.pago)}.`:""}`,btns:[{l:"Ver quanto devo",act:"go",data:{v:"devo"},ic:"i-money"}]};
@@ -3308,11 +3393,18 @@ const ACT={
   copy:(d,el)=>{const t=d.t;copyText(t).then(ok=>{if(ok)copiedFx(el);toast(ok?"Chave Pix copiada":"Chave Pix: "+esc(t))})},
   // relatórios
   relQ:d=>{const nq=qShift(qFromKey(UI.q),+d.d);if(beforeStart(nq))return;UI.q=nq.key;UI.zoom=0;renderView()},
-  openDoc:d=>{UI.doc=d.t;UI.zoom=0;if(d.q)UI.q=d.q;if(d.id){UI.docPid=d.id;UI.docAll=false}else if(d.t==="recibos"){UI.docAll=false}
+  openDoc:d=>{UI.doc=d.t;UI.zoom=0;UI.docPer="q";if(d.q)UI.q=d.q;if(d.id){UI.docPid=d.id;UI.docAll=false}else if(d.t==="recibos"){UI.docAll=false}
     if(UI.asst){UI.asst=false;renderAsst()}UI.view="relatorios";renderView(true)},
   docClose:()=>{UI.doc=null;renderView(true)},
+  docPer:d=>{if(d.v===UI.docPer||(d.v==="q"&&UI.docPer!=="m"))return;const q=qFromKey(UI.q);
+    if(d.v==="m"){UI.docMes=`${q.y}-${pad(q.m+1)}`;UI.docPer="m"}
+    else{const[y,m]=UI.docMes.split("-").map(Number);let nq=qMake(y,m-1,2);if(nq.start>TODAY)nq=qOf(TODAY);if(beforeStart(nq))nq=qMake(y,m-1,1);UI.q=nq.key;UI.docPer="q"}
+    UI.zoom=0;renderView()},
   docMes:d=>{const[y,m]=UI.docMes.split("-").map(Number);const dt=new Date(y,m-1+(+d.d),1);UI.docMes=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}`;UI.zoom=0;renderView()},
-  zoom:d=>{UI.zoom+=+d.d;fitPages()},
+  zvOpen:d=>zvOpen(d.i),
+  zvClose:()=>zvClose(),
+  zvStep:d=>zvStep(+d.d),
+  zvFit:()=>zvSet(ZV.fit),
   pdf:()=>savePDF(),
   imprimir:()=>doPrint(),
   excel:()=>makeExcel(),
